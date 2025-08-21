@@ -1,0 +1,399 @@
+<!DOCTYPE html><html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مدرستي - تطبيق المتابعة الدراسية</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <style>
+        :root {
+            --primary: #4e54c8;
+            --secondary: #8f94fb;
+            --accent: #ff6b6b;
+            --success: #00b894;
+            --warning: #fdcb6e;
+            --light: #f8f9fa;
+            --dark: #2d3436;
+            --gradient: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+        }
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        body {
+            background: var(--gradient);
+            color: #333;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+        }
+        header {
+            background: var(--gradient);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        header h1 {
+            font-size: 32px;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+        header h2 {
+            font-size: 20px;
+            opacity: 0.9;
+            font-weight: normal;
+        }
+        .welcome-section {
+            padding: 25px;
+            background: linear-gradient(135deg, #74b9ff 0%, #0984e3 100%);
+            color: white;
+            text-align: center;
+        }
+        .features-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+        }
+        .feature-section {
+            padding: 30px;
+            border-bottom: 2px solid #f1f3f4;
+            border-right: 2px solid #f1f3f4;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .feature-section:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+        .feature-section:nth-child(odd) {
+            border-right: none;
+        }
+        .feature-section:nth-child(1) {
+            background: linear-gradient(135deg, #ffeaa7 0%, #fab1a0 100%);
+        }
+        .feature-section:nth-child(2) {
+            background: linear-gradient(135deg, #81ecec 0%, #00cec9 100%);
+        }
+        .feature-section:nth-child(3) {
+            background: linear-gradient(135deg, #a29bfe 0%, #6c5ce7 100%);
+        }
+        .feature-icon {
+            font-size: 50px;
+            margin-bottom: 20px;
+            color: white;
+        }
+        .feature-title {
+            font-size: 22px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: white;
+        }
+        .feature-content {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 15px;
+            border-radius: 12px;
+            margin-top: 15px;
+            text-align: right;
+        }
+        .feature-item {
+            margin-bottom: 10px;
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 8px;
+            font-size: 16px;
+        }
+        .admin-section {
+            padding: 25px;
+            text-align: center;
+            background: #f8f9fa;
+        }
+        .admin-btn {
+            background: linear-gradient(45deg, var(--accent), #ff7675);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 50px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .content-page {
+            display: none;
+            padding: 25px;
+            background: white;
+            min-height: 500px;
+        }
+        .page-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #f1f3f4;
+        }
+        .back-btn {
+            background: var(--gradient);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 45px;
+            height: 45px;
+            font-size: 18px;
+            cursor: pointer;
+            margin-left: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .page-title {
+            font-size: 26px;
+            color: var(--primary);
+            font-weight: bold;
+        }
+        .assignment-item, .exercise-item, .student-item {
+            background: white;
+            border-radius: 14px;
+            padding: 20px;
+            margin-bottom: 18px;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.08);
+            border-left: 4px solid var(--primary);
+        }
+        .assignment-item h3, .exercise-item h3, .student-item h3 {
+            color: var(--primary);
+            margin-bottom: 12px;
+        }
+        .no-data {
+            text-align: center;
+            color: #888;
+            padding: 40px;
+            font-size: 18px;
+        }
+        .visible {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- الصفحة الرئيسية -->
+        <div id="mainPage" class="visible">
+            <header>
+                <h1>مرحبًا بكم في تطبيق</h1>
+                <h2>قسمي - متابعة الدراسة</h2>
+            </header>
+            <div class="welcome-section">
+                <h3>شاهد مواعيد الفروض والتمارين وأسماء التلاميذ بسهولة</h3>
+            </div>
+            <div class="features-grid">
+                <!-- التمارين -->
+                <div class="feature-section" onclick="showPage('exercisesPage')">
+                    <div class="feature-icon">
+                        <i class="fas fa-pencil-alt"></i>
+                    </div>
+                    <div class="feature-title">التمارين</div>
+                    <div class="feature-content">
+                        <div class="feature-item">مادة التمرين</div>
+                        <div class="feature-item">الوصف</div>
+                    </div>
+                </div>
+                <!-- الفروض -->
+                <div class="feature-section" onclick="showPage('assignmentsPage')">
+                    <div class="feature-icon">
+                        <i class="fas fa-clipboard-list"></i>
+                    </div>
+                    <div class="feature-title">الفروض</div>
+                    <div class="feature-content">
+                        <div class="feature-item">مادة + موعد</div>
+                        <div class="feature-item">(عرض فقط)</div>
+                    </div>
+                </div>
+                <!-- أسماء التلاميذ -->
+                <div class="feature-section" onclick="showPage('studentsPage')">
+                    <div class="feature-icon">
+                        <i class="fas fa-users"></i>
+                    </div>
+                    <div class="feature-title">أسماء التلاميذ</div>
+                    <div class="feature-content">
+                        <div class="feature-item">اسم + نسب</div>
+                        <div class="feature-item">رقم +</div>
+                    </div>
+                </div>
+            </div>
+            <div class="admin-section">
+                <p>التعديلات من زر الإدارة أسفل الشاشة</p>
+                <button class="admin-btn" onclick="showPage('adminLoginPage')">
+                    <i class="fas fa-lock"></i> الدخول للإدارة
+                </button>
+            </div>
+        </div>
+        <!-- صفحات المحتوى -->
+        <div id="assignmentsPage" class="content-page">
+            <div class="page-header">
+                <button class="back-btn" onclick="showPage('mainPage')">
+                    <i class="fas fa-arrow-right"></i>
+                </button>
+                <h2 class="page-title">الفروض الدراسية</h2>
+            </div>
+            <div class="assignments-list" id="assignmentsList">
+                <div class="no-data">لا توجد فروض مضافة بعد</div>
+            </div>
+        </div>
+        <div id="exercisesPage" class="content-page">
+            <div class="page-header">
+                <button class="back-btn" onclick="showPage('mainPage')">
+                    <i class="fas fa-arrow-right"></i>
+                </button>
+                <h2 class="page-title">التمارين الدراسية</h2>
+            </div>
+            <div class="exercises-list" id="exercisesList">
+                <div class="no-data">لا توجد تمارين مضافة بعد</div>
+            </div>
+        </div>
+        <div id="studentsPage" class="content-page">
+            <div class="page-header">
+                <button class="back-btn" onclick="showPage('mainPage')">
+                    <i class="fas fa-arrow-right"></i>
+                </button>
+                <h2 class="page-title">قائمة التلاميذ</h2>
+            </div>
+            <div class="students-list" id="studentsList">
+                <div class="no-data">لا توجد بيانات تلاميذ</div>
+            </div>
+        </div>
+        <!-- صفحة دخول الإدارة -->
+        <div id="adminLoginPage" class="content-page">
+            <div class="page-header">
+                <button class="back-btn" onclick="showPage('mainPage')">
+                    <i class="fas fa-arrow-right"></i>
+                </button>
+                <h2 class="page-title">الدخول للإدارة</h2>
+            </div>
+            <div class="admin-login">
+                <h2>أدخل كلمة المرور للوصول لوحة التحكم</h2>
+                <input type="password" class="password-input" id="adminPassword" placeholder="كلمة المرور">
+                <button class="login-btn" onclick="checkAdminPassword()">دخول</button>
+                <p id="passwordError" style="color: red; margin-top: 15px; display: none;">كلمة المرور غير صحيحة</p>
+            </div>
+        </div>
+        <!-- صفحة الإدارة -->
+        <div id="adminPanel" class="content-page">
+            <div class="page-header">
+                <button class="back-btn" onclick="showPage('mainPage')">
+                    <i class="fas fa-arrow-right"></i>
+                </button>
+                <h2 class="page-title">لوحة تحكم الإدارة</h2>
+            </div>
+            <div class="admin-panel">
+                <!-- إضافة فرض جديد -->
+                <div class="admin-form">
+                    <h3><i class="fas fa-clipboard-list"></i> إضافة فرض جديد</h3>
+                    <div class="form-group">
+                        <label>المادة</label>
+                        <input type="text" id="assignmentSubject" placeholder="اسم المادة">
+                    </div>
+                    <div class="form-group">
+                        <label>موعد التسليم</label>
+                        <input type="datetime-local" id="assignmentDueDate">
+                    </div>
+                    <div class="form-group">
+                        <label>التفاصيل</label>
+                        <textarea id="assignmentDetails" placeholder="تفاصيل الفرض"></textarea>
+                    </div>
+                    <button class="add-btn" onclick="addAssignment()">إضافة الفرض</button>
+                </div>
+                <!-- إضافة تمرين جديد -->
+                <div class="admin-form">
+                    <h3><i class="fas fa-pencil-alt"></i> إضافة تمرين جديد</h3>
+                    <div class="form-group">
+                        <label>المادة</label>
+                        <input type="text" id="exerciseSubject" placeholder="اسم المادة">
+                    </div>
+                    <div class="form-group">
+                        <label>وصف التمرين</label>
+                        <textarea id="exerciseDescription" placeholder="وصف التمرين"></textarea>
+                    </div>
+                    <button class="add-btn" onclick="addExercise()">إضافة التمرين</button>
+                </div>
+                <!-- إضافة تلميذ جديد -->
+                <div class="admin-form">
+                    <h3><i class="fas fa-user-plus"></i> إضافة تلميذ جديد</h3>
+                    <div class="student-form">
+                        <div class="form-group">
+                            <label>الاسم</label>
+                            <input type="text" id="studentName" placeholder="الاسم الكامل">
+                        </div>
+                        <div class="form-group">
+                            <label>النسبة</label>
+                            <input type="number" id="studentPercentage" placeholder="النسبة المئوية" min="0" max="100">
+                        </div>
+                    </div>
+                    <button class="add-btn" onclick="addStudent()">إضافة التلميذ</button>
+                </div>
+            </div>
+        </div>
+    </div>
+<script>
+    const firebaseConfig = {
+        apiKey: "AIzaSyDU0kZ3o6Q7k6G7Q6K6Q7k6G7Q6K6Q7k6G7Q",
+        authDomain: "school-app-12345.firebaseapp.com",
+        projectId: "school-app-12345",
+        storageBucket: "school-app-12345.appspot.com",
+        messagingSenderId: "123456789",
+        appId: "1:123456789:web:abcdef123456"
+    };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.firestore();function loadData() {
+    // تحميل الفروض
+    db.collection("assignments").orderBy("dueDate", "asc").onSnapshot((snapshot) => {
+        const assignmentsList = document.getElementById('assignmentsList');
+        if (snapshot.empty) {
+            assignmentsList.innerHTML = '<div class="no-data">لا توجد فروض مضافة بعد</div>';
+            return;
+        }
+        assignmentsList.innerHTML = '';
+        snapshot.forEach((doc) => {
+            const assignment = doc.data();
+            const assignmentItem = document.createElement('div');
+            assignmentItem.className = 'assignment-item';
+            assignmentItem.innerHTML = `
+                <h3>${assignment.subject}</h3>
+                <p><strong>موعد التسليم:</strong> ${new Date(assignment.dueDate).toLocaleString('ar-SA')}</p>
+                <p>${assignment.details}</p>
+            `;
+            assignmentsList.appendChild(assignmentItem);
+        });
+    });
+    // تحميل التمارين
+    db.collection("exercises").orderBy("createdAt", "desc").onSnapshot((snapshot) => {
+        const exercisesList = document.getElementById('exercisesList');
+        if (snapshot.empty) {
+            exercisesList.innerHTML = '<div class="no-data">لا توجد تمارين مضافة بعد</div>';
+            return;
+        }
+        exercisesList.innerHTML = '';
+        snapshot.forEach((doc) => {
+            const exercise = doc.data();
+            const exerciseItem = document.createElement('div');
+            exerciseItem.className = 'exercise-item';
+            exerciseItem.innerHTML = `
+                <h3>${exercise.subject}</h3>
+                <p>${exercise.description}</p>
+            `;
+            exercisesList.appendChild(exerciseItem);
+        });
+    });
+    // تحميل التلاميذ
+    db.collection("students").orderBy("percentage", "desc").onSnapshot((snapshot) => {
+        const studentsList = document.getElementById('studentsList');
+        if (snapshot.empty) {
+            studentsList.innerHTML = '<div class="no
+
